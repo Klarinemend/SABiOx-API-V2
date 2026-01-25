@@ -15,3 +15,11 @@ def purpose_guidance():
         "Ela existe para apoiar qual atividade?\n\n"
         "Evite falar de funcionalidades ou detalhes técnicos."
     )
+
+def scope_guidance():
+    return (
+        "Etapa 3 — Definição do Escopo\n\n"
+        "Delimite claramente o domínio da ontologia.\n"
+        "Defina o que está incluído e o que está excluído.\n\n"
+        "Evite listar requisitos ou funcionalidades."
+    )
