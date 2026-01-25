@@ -20,10 +20,8 @@ class PurposeDB(Base):
     objective = Column(Text, nullable=False)
     motivation = Column(Text, nullable=True)
     intended_use = Column(Text, nullable=True)
-
-
-
-
+    
+    
 class ScopeDB(Base):
     __tablename__ = "scopes"
 
@@ -39,3 +37,18 @@ class ScopeDB(Base):
     version = Column(Integer, nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class RequirementDraftDB(Base):
+    __tablename__ = "requirement_drafts"
+
+    id = Column(String, primary_key=True, index=True)
+    project_id = Column(String, ForeignKey("projects.id"), nullable=False)
+
+    content = Column(Text, nullable=False)
+
+    version = Column(Integer, nullable=False)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+

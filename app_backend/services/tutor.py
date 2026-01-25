@@ -23,3 +23,11 @@ def scope_guidance():
         "Defina o que está incluído e o que está excluído.\n\n"
         "Evite listar requisitos ou funcionalidades."
     )
+
+def elicitation_guidance():
+    return (
+        "Etapa 4 — Levantamento de Requisitos\n\n"
+        "Descreva necessidades, expectativas ou problemas percebidos.\n"
+        "Use linguagem natural e livre.\n\n"
+        "Não se preocupe com organização, prioridade ou classificação neste momento."
+    )
