@@ -1,4 +1,4 @@
-from core.sabiox import SABIOX_STEPS
+from app_backend.core.sabiox import SABIOX_STEPS
 
 def get_step(step_id: str):
     for step in SABIOX_STEPS:
@@ -12,3 +12,7 @@ def next_step(current_step_id: str):
             if i + 1 < len(SABIOX_STEPS):
                 return SABIOX_STEPS[i + 1]["id"]
     return None
+
+
+def can_execute_step(current_step: str, expected_step: str) -> bool:
+    return current_step == expected_step

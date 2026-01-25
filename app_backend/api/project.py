@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from uuid import uuid4
 
-from db.database import SessionLocal
-from db.models import ProjectDB
-from schemas.project import ProjectCreate, ProjectResponse
+from app_backend.db.database import SessionLocal
+from app_backend.db.models import ProjectDB
+from app_backend.schemas.project import ProjectCreate, ProjectResponse
 
 router = APIRouter()
 
