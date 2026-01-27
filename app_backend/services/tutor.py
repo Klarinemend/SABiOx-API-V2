@@ -95,3 +95,22 @@ def priority_guidance():
         "Atribua níveis de prioridade e justifique.\n\n"
         "Não resolva conflitos aqui — apenas explicite escolhas."
     )
+
+def tutor_for_step(step: str) -> str:
+    if step == "ANALYZE_REQUIREMENTS":
+        return (
+            "Etapa 5 — Análise de Requisitos\n\n"
+            "Analise e estruture os requisitos levantados.\n"
+            "Você pode registrar múltiplas análises.\n\n"
+            "Quando terminar, envie confirmação."
+        )
+
+    if step == "PRIORITIZE_REQUIREMENTS":
+        return (
+            "Etapa 6 — Priorização de Requisitos\n\n"
+            "Defina prioridades e justifique.\n"
+            "Você pode revisar quantas vezes quiser.\n\n"
+            "Confirme quando finalizar."
+        )
+
+    return tutor_for_step(step)

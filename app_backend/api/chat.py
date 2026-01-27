@@ -9,7 +9,11 @@ from app_backend.services.chat_actions import (
     handle_create_project,
     handle_define_purpose,
     handle_define_scope,
-    handle_elicit_requirements
+    handle_elicit_requirements,
+    handle_analyze_requirements,
+    handle_prioritize_requirements,
+    confirm_advance_from_analysis,
+    confirm_advance_from_priority
 )
 
 router = APIRouter()
@@ -48,6 +52,19 @@ def chat(
 
         elif step == "ELICIT_REQUIREMENTS":
             advanced = handle_elicit_requirements(project, chat_request.message, db)
+            
+        elif step == "ANALYZE_REQUIREMENTS":
+            if chat_request.confirm:
+                advanced = confirm_advance_from_analysis(project, db)
+            elif chat_request.message:
+                advanced = handle_analyze_requirements(project, chat_request.message, db)
+
+        elif step == "PRIORITIZE_REQUIREMENTS":
+            if chat_request.confirm:
+                advanced = confirm_advance_from_priority(project, db)
+            elif chat_request.message:
+                advanced = handle_prioritize_requirements(project, chat_request.message, db)
+
 
     new_step = project.current_step
     assistant_message = (
@@ -59,3 +76,6 @@ def chat(
         "assistant_message": assistant_message,
         "step_advanced": advanced
     }
+    
+    
+    
