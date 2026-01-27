@@ -52,3 +52,45 @@ class RequirementDraftDB(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
+class AnalyzedRequirementDB(Base):
+    __tablename__ = "analyzed_requirements"
+
+    id = Column(String, primary_key=True, index=True)
+    project_id = Column(String, ForeignKey("projects.id"), nullable=False)
+
+    # referência ao draft analisado
+    draft_version = Column(Integer, nullable=False)
+
+    # conteúdo estruturado
+    description = Column(Text, nullable=False)
+    requirement_type = Column(String, nullable=False)  
+    # ex: funcional, não-funcional, restrição, domínio
+
+    conflicts = Column(Text, nullable=True)  
+    dependencies = Column(Text, nullable=True)
+
+    version = Column(Integer, nullable=False)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class RequirementPriorityDB(Base):
+    __tablename__ = "requirement_priorities"
+
+    id = Column(String, primary_key=True, index=True)
+    project_id = Column(String, ForeignKey("projects.id"), nullable=False)
+
+    # referência à análise usada
+    analysis_version = Column(Integer, nullable=False)
+
+    # dados de priorização
+    requirement_ref = Column(String, nullable=False)  
+    # ex: identificador lógico ou descrição curta
+
+    priority_level = Column(Integer, nullable=False)
+    # ex: 1 = baixa, 2 = média, 3 = alta (escala simples e explícita)
+
+    justification = Column(String, nullable=True)
+
+    version = Column(Integer, nullable=False)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
