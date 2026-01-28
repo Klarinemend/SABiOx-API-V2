@@ -259,3 +259,34 @@ def confirm_advance_from_priority(project: ProjectDB, db: Session) -> bool:
     project.current_step = "END_REQUIREMENTS_PHASE"
     db.commit()
     return True
+
+
+def confirm_project_name(project: ProjectDB, name: str, db: Session) -> bool:
+    project.name = name.strip()
+    project.current_step = "DEFINE_PURPOSE"
+    db.commit()
+    return True
+
+def confirm_purpose(project: ProjectDB, purpose_text: str, db: Session) -> bool:
+    purpose = PurposeDB(project_id=project.id, objective=purpose_text.strip())
+    db.add(purpose)
+    project.current_step = "DEFINE_SCOPE"
+    db.commit()
+    return True
+
+def confirm_scope(project: ProjectDB, scope_text: str, db: Session) -> bool:
+    # igual ao handle_define_scope, só que usa scope_text
+    scope = ScopeDB(
+        project_id=project.id,
+        domain_description=scope_text.strip(),
+        in_scope="",
+        out_scope=None,
+        stakeholders=None,
+        context=None,
+        version=1,
+        is_active=True
+    )
+    db.add(scope)
+    project.current_step = "DEFINE_REQUIREMENTS"
+    db.commit()
+    return True

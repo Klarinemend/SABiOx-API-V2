@@ -10,8 +10,8 @@ from app_backend.schemas.requirements import (
 )
 from app_backend.core.state import can_execute_step
 from app_backend.core.versioning import (
-    get_next_requirement_version,
-    deactivate_previous_requirements
+    get_next_requirement_draft_version,
+    deactivate_previous_requirement_drafts
 )
 
 router = APIRouter()
@@ -40,9 +40,9 @@ def elicit_requirements(
             detail="Etapa inválida para elicitação de requisitos"
         )
 
-    deactivate_previous_requirements(db, project_id)
+    deactivate_previous_requirement_drafts(db, project_id)
 
-    version = get_next_requirement_version(db, project_id)
+    version = get_next_requirement_draft_version(db, project_id)
 
     req_db = RequirementDraftDB(
         id=str(uuid4()),

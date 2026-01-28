@@ -176,3 +176,30 @@ class RequirementPriorityDB(Base):
     version = Column(Integer, nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    
+class ChatSessionDB(Base):
+    __tablename__ = "chat_sessions"
+
+    id = Column(String, primary_key=True, index=True)
+    project_id = Column(String, ForeignKey("projects.id"), nullable=False, index=True)
+
+    # Pendências por etapa (rascunhos não-oficiais)
+    pending_project_name = Column(Text, nullable=True)       # Etapa 1
+    pending_purpose_text = Column(Text, nullable=True)       # Etapa 2
+    pending_scope_text = Column(Text, nullable=True)         # Etapa 3
+    pending_requirements_text = Column(Text, nullable=True)  # Etapa 4 (opcional)
+    pending_analysis_text = Column(Text, nullable=True)      # Etapa 5 (você já tinha)
+
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+class ChatMessageDB(Base):
+    __tablename__ = "chat_messages"
+
+    id = Column(String, primary_key=True, index=True)
+    project_id = Column(String, ForeignKey("projects.id"), nullable=False, index=True)
+
+    role = Column(String, nullable=False)   # "user" | "assistant"
+    step = Column(String, nullable=False)
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
