@@ -1,36 +1,67 @@
 from sqlalchemy.orm import Session
 from uuid import uuid4
+from typing import Optional, Tuple
+
 from app_backend.db.models import (
     ProjectDB,
     PurposeDB,
     ScopeDB,
     RequirementDraftDB,
-    AnalyzedRequirementDB,
-    RequirementPriorityDB
+
+    # Etapa 5 (sessão narrativa)
+    RequirementAnalysisSessionDB,
+
+    # Etapa 6 (sessão + itens)
+    PrioritizationSessionDB,
+    RequirementPriorityDB,
 )
+
 from app_backend.core.versioning import (
+    # Escopo (Etapa 3)
     get_next_scope_version,
     deactivate_previous_scopes,
-    get_next_requirement_version,
-    deactivate_previous_requirements,
-    get_next_analysis_version,
-    deactivate_previous_analysis,
-    get_next_priority_version,
-    deactivate_previous_priorities
+
+    # Drafts (Etapa 4)
+    get_next_requirement_draft_version,
+    deactivate_previous_requirement_drafts,
+    get_active_requirement_draft,
+
+    # Analysis session (Etapa 5)
+    get_next_analysis_session_version,
+    deactivate_previous_analysis_sessions,
+    get_active_analysis_session,
+
+    # Prioritization session (Etapa 6)
+    get_next_prioritization_session_version,
+    deactivate_previous_prioritization_sessions,
+    get_active_prioritization_session,
+
+    # Requirement priorities items (Etapa 6)
+    get_next_requirement_priority_version,
+    deactivate_previous_requirement_priorities,
 )
 
 
-def handle_create_project(project: ProjectDB, message: str, db: Session):
+# ============================================================
+# ETAPA 1 — CREATE_PROJECT
+# ============================================================
+
+def handle_create_project(project: ProjectDB, message: str, db: Session) -> bool:
     project.name = message.strip()
     project.current_step = "DEFINE_PURPOSE"
     db.commit()
     return True
 
 
-def handle_define_purpose(project: ProjectDB, message: str, db: Session):
+# ============================================================
+# ETAPA 2 — DEFINE_PURPOSE
+# (nesta versão do chat: objetivo = texto único)
+# ============================================================
+
+def handle_define_purpose(project: ProjectDB, message: str, db: Session) -> bool:
     purpose = PurposeDB(
         project_id=project.id,
-        objective=message
+        objective=message.strip()
     )
     db.add(purpose)
     project.current_step = "DEFINE_SCOPE"
@@ -38,15 +69,23 @@ def handle_define_purpose(project: ProjectDB, message: str, db: Session):
     return True
 
 
-def handle_define_scope(project: ProjectDB, message: str, db: Session):
+# ============================================================
+# ETAPA 3 — DEFINE_SCOPE
+# (nesta versão do chat: escopo capturado como texto único)
+# ============================================================
+
+def handle_define_scope(project: ProjectDB, message: str, db: Session) -> bool:
     deactivate_previous_scopes(db, project.id)
     version = get_next_scope_version(db, project.id)
-    #nesta versão do chat, escopo é capturado como texto único
+
     scope = ScopeDB(
         id=str(uuid4()),
         project_id=project.id,
-        domain_description=message,
-        in_scope=message,
+        domain_description=message.strip(),
+        in_scope=message.strip(),
+        out_scope=None,
+        stakeholders=None,
+        context=None,
         version=version,
         is_active=True
     )
@@ -55,105 +94,168 @@ def handle_define_scope(project: ProjectDB, message: str, db: Session):
     db.commit()
     return True
 
-"""  """
-def handle_elicit_requirements(project: ProjectDB, message: str, db: Session):
-    deactivate_previous_requirements(db, project.id)
-    version = get_next_requirement_version(db, project.id)
+
+# ============================================================
+# ETAPA 4 — ELICIT_REQUIREMENTS (loop)
+# Cada mensagem gera um draft versionado (ativo)
+# ============================================================
+
+def handle_elicit_requirements(project: ProjectDB, message: str, db: Session) -> bool:
+    deactivate_previous_requirement_drafts(db, project.id)
+    version = get_next_requirement_draft_version(db, project.id)
 
     req = RequirementDraftDB(
         id=str(uuid4()),
         project_id=project.id,
-        content=message,
+        content=message.strip(),
         version=version,
         is_active=True
     )
     db.add(req)
-    project.current_step = "ELICIT_REQUIREMENTS"
     db.commit()
     return False  # permanece na etapa
 
 
-def handle_analyze_requirements(project, message, db):
-    """
-    message esperado:
-    descrição + tipo + conflitos/dependências (texto livre)
-    """
+def confirm_advance_from_elicitation(project: ProjectDB, db: Session) -> bool:
+    project.current_step = "ANALYZE_REQUIREMENTS"
+    db.commit()
+    return True
 
-    draft = (
-        db.query(RequirementDraftDB)
-        .filter(
-            RequirementDraftDB.project_id == project.id,
-            RequirementDraftDB.is_active == True
-        )
-        .first()
-    )
 
+# ============================================================
+# ETAPA 5 — ANALYZE_REQUIREMENTS (sessão narrativa, versionada)
+# Confirmação salva e avança
+# ============================================================
+
+def confirm_analysis_session(project: ProjectDB, analysis_text: str, db: Session) -> bool:
+    draft = get_active_requirement_draft(db, project.id)
     if not draft:
-        return False
+        raise RuntimeError("Não há RequirementDraft ativo para analisar (Etapa 4).")
 
-    deactivate_previous_analysis(db, project.id)
-    version = get_next_analysis_version(db, project.id)
+    deactivate_previous_analysis_sessions(db, project.id)
+    version = get_next_analysis_session_version(db, project.id)
 
-    analyzed = AnalyzedRequirementDB(
+    analysis_session = RequirementAnalysisSessionDB(
         id=str(uuid4()),
         project_id=project.id,
-        draft_version=draft.version,
-        description=message,
-        requirement_type="UNCLASSIFIED",
+        analysis_text=analysis_text.strip(),
+        analyzed_requirements_version=draft.version,  # amarra ao draft ativo (MVP)
         version=version,
         is_active=True
     )
 
-    db.add(analyzed)
-    db.commit()
-
-    return False  # permanece na etapa
-
-
-def handle_prioritize_requirements(project, message, db):
-    """
-    message esperado:
-    referência do requisito + prioridade + justificativa
-    """
-
-    analysis = (
-        db.query(AnalyzedRequirementDB)
-        .filter(
-            AnalyzedRequirementDB.project_id == project.id,
-            AnalyzedRequirementDB.is_active == True
-        )
-        .first()
-    )
-
-    if not analysis:
-        return False
-
-    deactivate_previous_priorities(db, project.id)
-    version = get_next_priority_version(db, project.id)
-
-    prio = RequirementPriorityDB(
-        id=str(uuid4()),
-        project_id=project.id,
-        analysis_version=analysis.version,
-        requirement_ref=message,
-        priority_level=2,
-        version=version,
-        is_active=True
-    )
-
-    db.add(prio)
-    db.commit()
-
-    return False  # continua até confirmação
-
-
-def confirm_advance_from_analysis(project, db):
+    db.add(analysis_session)
     project.current_step = "PRIORITIZE_REQUIREMENTS"
     db.commit()
     return True
 
 
-def confirm_advance_from_priority(project, db):
+# ============================================================
+# ETAPA 6 — PRIORITIZE_REQUIREMENTS (B incremental)
+# - existe uma PrioritizationSession ativa
+# - várias linhas RequirementPriority ativas, todas ligadas à sessão
+# ============================================================
+
+def parse_priority_message(message: str) -> Tuple[str, int, Optional[str]]:
+    """
+    Formato:
+      "REQ: <referencia> | PRIORITY: <1-3> | JUST: <texto opcional>"
+    """
+    parts = [p.strip() for p in message.split("|")]
+    data = {}
+    for p in parts:
+        if ":" not in p:
+            continue
+        k, v = p.split(":", 1)
+        data[k.strip().lower()] = v.strip()
+
+    req = data.get("req") or data.get("requirement") or data.get("r")
+    prio = data.get("priority") or data.get("p")
+    just = data.get("just") or data.get("justification") or data.get("j")
+
+    if not req or not prio:
+        raise ValueError("Use: REQ: <ref> | PRIORITY: <1-3> | JUST: <opcional>")
+
+    try:
+        prio_int = int(prio)
+    except ValueError:
+        raise ValueError("PRIORITY deve ser um inteiro (1, 2 ou 3).")
+
+    if prio_int not in (1, 2, 3):
+        raise ValueError("PRIORITY deve ser 1 (baixa), 2 (média) ou 3 (alta).")
+
+    return req, prio_int, just
+
+
+def _get_or_start_prioritization_session(db: Session, project: ProjectDB) -> PrioritizationSessionDB:
+    analysis = get_active_analysis_session(db, project.id)
+    if not analysis:
+        raise RuntimeError("Nenhuma análise ativa encontrada (Etapa 5).")
+
+    session = get_active_prioritization_session(db, project.id)
+    if session:
+        return session
+
+    # inicia nova sessão => desativa sessões anteriores e prioridades anteriores
+    deactivate_previous_prioritization_sessions(db, project.id)
+    deactivate_previous_requirement_priorities(db, project.id)
+
+    version = get_next_prioritization_session_version(db, project.id)
+
+    session = PrioritizationSessionDB(
+        id=str(uuid4()),
+        project_id=project.id,
+        analysis_session_version=analysis.version,
+        method_used=None,
+        rationale=None,
+        version=version,
+        is_active=True
+    )
+    db.add(session)
+    db.commit()
+    return session
+
+
+def handle_add_priority_item(project: ProjectDB, message: str, db: Session) -> bool:
+    session = _get_or_start_prioritization_session(db, project)
+    req_ref, prio_level, just = parse_priority_message(message)
+
+    # UPSERT: se já existe esse requisito nessa sessão ativa, atualiza ao invés de duplicar
+    existing = (
+        db.query(RequirementPriorityDB)
+        .filter(
+            RequirementPriorityDB.project_id == project.id,
+            RequirementPriorityDB.prioritization_session_id == session.id,
+            RequirementPriorityDB.is_active == True,
+            RequirementPriorityDB.requirement_ref == req_ref
+        )
+        .first()
+    )
+
+    if existing:
+        existing.priority_level = prio_level
+        existing.justification = (just.strip() if just else None)
+        db.commit()
+        return False
+
+    item_version = get_next_requirement_priority_version(db, project.id)
+
+    prio = RequirementPriorityDB(
+        id=str(uuid4()),
+        project_id=project.id,
+        prioritization_session_id=session.id,
+        requirement_ref=req_ref,
+        priority_level=prio_level,
+        justification=(just.strip() if just else None),
+        version=item_version,
+        is_active=True
+    )
+    db.add(prio)
+    db.commit()
+    return False  # permanece até confirmação
+
+
+def confirm_advance_from_priority(project: ProjectDB, db: Session) -> bool:
     project.current_step = "END_REQUIREMENTS_PHASE"
     db.commit()
     return True

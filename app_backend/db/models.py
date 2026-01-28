@@ -1,6 +1,11 @@
 from sqlalchemy import Column, String, Text, Integer, Boolean, DateTime, ForeignKey
-from datetime import datetime
+from datetime import datetime, timezone
 from app_backend.db.database import Base
+
+
+# ============================================================================
+# PROJETO BASE
+# ============================================================================
 
 class ProjectDB(Base):
     __tablename__ = "projects"
@@ -11,6 +16,10 @@ class ProjectDB(Base):
     current_step = Column(String, nullable=False)
 
 
+# ============================================================================
+# ETAPA 1: PROPÓSITO
+# ============================================================================
+
 class PurposeDB(Base):
     __tablename__ = "purposes"
 
@@ -20,8 +29,12 @@ class PurposeDB(Base):
     objective = Column(Text, nullable=False)
     motivation = Column(Text, nullable=True)
     intended_use = Column(Text, nullable=True)
-    
-    
+
+
+# ============================================================================
+# ETAPA 2: ESCOPO
+# ============================================================================
+
 class ScopeDB(Base):
     __tablename__ = "scopes"
 
@@ -36,8 +49,12 @@ class ScopeDB(Base):
 
     version = Column(Integer, nullable=False)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
+
+# ============================================================================
+# ETAPA 4: LEVANTAMENTO DE REQUISITOS
+# ============================================================================
 
 class RequirementDraftDB(Base):
     __tablename__ = "requirement_drafts"
@@ -49,48 +66,113 @@ class RequirementDraftDB(Base):
 
     version = Column(Integer, nullable=False)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
+
+# ============================================================================
+# ETAPA 5: ANÁLISE DE REQUISITOS (HÍBRIDO)
+# ============================================================================
 
 class AnalyzedRequirementDB(Base):
+    """
+    Análise estruturada de requisitos individuais.
+    Permite consultas granulares e rastreabilidade por requisito.
+    """
     __tablename__ = "analyzed_requirements"
 
     id = Column(String, primary_key=True, index=True)
     project_id = Column(String, ForeignKey("projects.id"), nullable=False)
 
-    # referência ao draft analisado
+    # Referência ao draft analisado
     draft_version = Column(Integer, nullable=False)
 
-    # conteúdo estruturado
+    # Conteúdo estruturado
     description = Column(Text, nullable=False)
-    requirement_type = Column(String, nullable=False)  
-    # ex: funcional, não-funcional, restrição, domínio
+    requirement_type = Column(String, nullable=False)  # funcional, não-funcional, restrição, domínio
 
-    conflicts = Column(Text, nullable=True)  
+    conflicts = Column(Text, nullable=True)
     dependencies = Column(Text, nullable=True)
+
+    # Referência à sessão de análise (NOVO)
+    analysis_session_id = Column(String, ForeignKey("requirement_analysis_sessions.id"), nullable=True)
 
     version = Column(Integer, nullable=False)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class RequirementAnalysisSessionDB(Base):
+    """
+    Síntese narrativa da análise de requisitos.
+    Captura o raciocínio geral, ambiguidades identificadas e lacunas.
+    COMPLEMENTA (não substitui) a análise estruturada.
+    """
+    __tablename__ = "requirement_analysis_sessions"
+
+    id = Column(String, primary_key=True, index=True)
+    project_id = Column(String, ForeignKey("projects.id"), nullable=False)
+
+    # Síntese narrativa
+    analysis_text = Column(Text, nullable=False)
+    
+    # Referência aos requisitos analisados estruturadamente
+    analyzed_requirements_version = Column(Integer, nullable=False)
+
+    version = Column(Integer, nullable=False)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+# ============================================================================
+# ETAPA 6: PRIORIZAÇÃO DE REQUISITOS (HÍBRIDO)
+# ============================================================================
+
+class PrioritizationSessionDB(Base):
+    """
+    Sessão de priorização: captura o método usado e o raciocínio geral.
+    Uma sessão pode gerar múltiplas prioridades individuais.
+    """
+    __tablename__ = "prioritization_sessions"
+
+    id = Column(String, primary_key=True, index=True)
+    project_id = Column(String, ForeignKey("projects.id"), nullable=False)
+
+    # Referência à análise que fundamentou esta priorização
+    analysis_session_version = Column(Integer, nullable=False)
+
+    # Contexto narrativo
+    rationale = Column(Text, nullable=True)  # Raciocínio geral
+    method_used = Column(String, nullable=True)  # MoSCoW, Kano, Valor x Risco, etc.
+
+    version = Column(Integer, nullable=False)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
 
 class RequirementPriorityDB(Base):
+    """
+    Prioridade individual de cada requisito.
+    Permite consultas SQL eficientes (ex: listar requisitos de alta prioridade).
+    Vinculada a uma sessão de priorização para contexto.
+    """
     __tablename__ = "requirement_priorities"
 
     id = Column(String, primary_key=True, index=True)
     project_id = Column(String, ForeignKey("projects.id"), nullable=False)
 
-    # referência à análise usada
-    analysis_version = Column(Integer, nullable=False)
+    # Referência à sessão de priorização (NOVO)
+    prioritization_session_id = Column(
+        String, 
+        ForeignKey("prioritization_sessions.id"), 
+        nullable=False
+    )
 
-    # dados de priorização
-    requirement_ref = Column(String, nullable=False)  
-    # ex: identificador lógico ou descrição curta
+    # Dados de priorização
+    requirement_ref = Column(String, nullable=False)  # ID ou descrição curta do requisito
+    priority_level = Column(Integer, nullable=False)  # 1 = baixa, 2 = média, 3 = alta
 
-    priority_level = Column(Integer, nullable=False)
-    # ex: 1 = baixa, 2 = média, 3 = alta (escala simples e explícita)
-
-    justification = Column(String, nullable=True)
+    justification = Column(Text, nullable=True)  # Justificativa específica deste requisito
 
     version = Column(Integer, nullable=False)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))

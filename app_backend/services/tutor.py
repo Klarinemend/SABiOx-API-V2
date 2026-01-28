@@ -1,37 +1,3 @@
-def tutor_response(step, user_input):
-    return f"""
-Você está na etapa {step}.
-Vou te ajudar a refletir, não responder por você.
-
-Considere:
-- Por que isso é importante?
-- Quem se beneficia?
-"""
-
-def purpose_guidance():
-    return (
-        "Etapa 2 — Definição do Propósito\n\n"
-        "Pense no objetivo central da ontologia.\n"
-        "Ela existe para apoiar qual atividade?\n\n"
-        "Evite falar de funcionalidades ou detalhes técnicos."
-    )
-
-def scope_guidance():
-    return (
-        "Etapa 3 — Definição do Escopo\n\n"
-        "Delimite claramente o domínio da ontologia.\n"
-        "Defina o que está incluído e o que está excluído.\n\n"
-        "Evite listar requisitos ou funcionalidades."
-    )
-
-def elicitation_guidance():
-    return (
-        "Etapa 4 — Levantamento de Requisitos\n\n"
-        "Descreva necessidades, expectativas ou problemas percebidos.\n"
-        "Use linguagem natural e livre.\n\n"
-        "Não se preocupe com organização, prioridade ou classificação neste momento."
-    )
-
 def tutor_for_step(step: str) -> str:
     if step == "CREATE_PROJECT":
         return (
@@ -58,12 +24,33 @@ def tutor_for_step(step: str) -> str:
         return (
             "Etapa 4 — Levantamento de Requisitos\n\n"
             "Liste necessidades, expectativas ou problemas.\n"
-            "Use linguagem natural."
+            "Use linguagem natural.\n\n"
+            "Quando terminar a elicitação, envie confirm=true."
         )
+
+    if step == "ANALYZE_REQUIREMENTS":
+        return (
+            "Etapa 5 — Análise de Requisitos\n\n"
+            "Aponte ambiguidades, conflitos, dependências e lacunas.\n"
+            "Não priorize ainda.\n\n"
+            "Envie sua síntese (message) e, quando estiver pronta, envie confirm=true."
+        )
+
+    if step == "PRIORITIZE_REQUIREMENTS":
+        return (
+            "Etapa 6 — Priorização de Requisitos\n\n"
+            "Adicione itens incrementalmente no formato:\n"
+            "REQ: <referência> | PRIORITY: <1-3> | JUST: <opcional>\n\n"
+            "Quando terminar, envie confirm=true."
+        )
+
+    if step == "END_REQUIREMENTS_PHASE":
+        return "Fase de requisitos encerrada. Próximo passo: etapa seguinte do SABiOx."
 
     return "Etapa desconhecida."
 
-def tutor_after_step(step: str):
+
+def tutor_after_step(step: str) -> str:
     if step == "DEFINE_PURPOSE":
         return "Projeto criado. Agora vamos definir o propósito da ontologia."
 
@@ -71,46 +58,15 @@ def tutor_after_step(step: str):
         return "Propósito registrado. Vamos delimitar o escopo."
 
     if step == "ELICIT_REQUIREMENTS":
-        return (
-            "Escopo definido.\n\n"
-            "Agora você pode levantar requisitos livremente.\n"
-            "Quando quiser parar, informe que finalizou."
-        )
+        return "Escopo definido. Agora vamos levantar requisitos livremente."
 
-    return tutor_for_step(step)
-
-
-def analysis_guidance():
-    return (
-        "Etapa 5 — Análise de Requisitos\n\n"
-        "Classifique os requisitos levantados.\n"
-        "Identifique conflitos, dependências ou ambiguidades.\n\n"
-        "Não defina prioridade ainda."
-    )
-
-def priority_guidance():
-    return (
-        "Etapa 6 — Priorização de Requisitos\n\n"
-        "Compare os requisitos analisados.\n"
-        "Atribua níveis de prioridade e justifique.\n\n"
-        "Não resolva conflitos aqui — apenas explicite escolhas."
-    )
-
-def tutor_for_step(step: str) -> str:
     if step == "ANALYZE_REQUIREMENTS":
-        return (
-            "Etapa 5 — Análise de Requisitos\n\n"
-            "Analise e estruture os requisitos levantados.\n"
-            "Você pode registrar múltiplas análises.\n\n"
-            "Quando terminar, envie confirmação."
-        )
+        return "Elicitação finalizada. Agora vamos analisar os requisitos."
 
     if step == "PRIORITIZE_REQUIREMENTS":
-        return (
-            "Etapa 6 — Priorização de Requisitos\n\n"
-            "Defina prioridades e justifique.\n"
-            "Você pode revisar quantas vezes quiser.\n\n"
-            "Confirme quando finalizar."
-        )
+        return "Análise registrada. Agora vamos priorizar os requisitos."
+
+    if step == "END_REQUIREMENTS_PHASE":
+        return "Priorização confirmada. Fase de requisitos encerrada."
 
     return tutor_for_step(step)
