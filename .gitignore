@@ -89,3 +89,4 @@ dist/
 .cache/
 
 secrets.toml
+.toml
